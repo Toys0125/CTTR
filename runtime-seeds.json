@@ -1,0 +1,54 @@
+[
+  {
+    "start": "0x002B1CFC",
+    "source": "measured boot ICALL failure"
+  },
+  {
+    "start": "0x002B2703",
+    "source": "measured boot ICALL failure"
+  },
+  {
+    "start": "0x00251760",
+    "source": "measured boot ICALL failure"
+  },
+  {
+    "start": "0x002525D0",
+    "source": "measured boot ICALL failure"
+  },
+  {
+    "start": "0x002B4125",
+    "source": "measured boot ICALL failure"
+  },
+  {
+    "start": "0x002B36C0",
+    "source": "measured boot ICALL failure after PNG multiply fix"
+  },
+  {
+    "start": "0x00124780",
+    "source": "measured boot callback after copyright screen"
+  },
+  {
+    "start": "0x002AA970",
+    "source": "measured Bink converter target after MMX probe fix"
+  },
+  {
+    "start": "0x002AA7E0",
+    "source": "measured Bink converter target after MMX probe fix"
+  },
+  {
+    "start": "0x002AABC0",
+    "source": "measured initialized Bink converter pointer 0x370A60"
+  },
+  {
+    "start": "0x002AA720",
+    "source": "measured initialized Bink converter pointer 0x370A90"
+  },
+  {
+    "start": "0x0003C7D0",
+    "source": "measured callback after intro video"
+  },
+  {
+    "start": "0x001FA3F4",
+    "source": "measured race x87 math dispatch entry; original fstp at text.asm 0x001FA3F4, falls into known helper 0x001FA3F6"
+  }
+]
