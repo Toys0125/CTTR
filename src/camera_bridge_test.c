@@ -13,6 +13,23 @@ static float captured[16];
 static float viewport[4];
 static float preview_center,preview_y;
 static uint16_t preview_width;
+static float letterbox_x[8], letterbox_y[8];
+static const uint32_t letterbox_addresses[]={
+    0x3343F0,0x334400,0x33440C,0x334418,0x334424,0x334430,0x33443C,0x334448
+};
+extern void sub_00034650(void);
+void sub_00034650_gen(void)
+{
+    /* The original renderer animates the inner edges while submitting
+     * the authored vertices; the wrapper must preserve those writes. */
+    MEMF(0x334440)=54; MEMF(0x33444C)=54;
+    MEMF(0x334428)=426; MEMF(0x334434)=426;
+    for(unsigned i=0;i<8;i++) {
+        letterbox_x[i]=MEMF(letterbox_addresses[i]);
+        letterbox_y[i]=MEMF(letterbox_addresses[i]+4);
+    }
+    g_esp+=4;
+}
 extern void sub_00159590(void);
 extern void sub_00156EE0(void);
 extern void sub_00101900(void);
@@ -73,7 +90,7 @@ static void run(unsigned kind,float aspect,float fov,float x,float y,float w)
 int main(void)
 {
     extern void cttr_camera_configure(void);
-    void *memory=calloc(1,0x20000);CHECK(memory);g_xbox_mem_offset=(ptrdiff_t)memory;
+    void *memory=calloc(1,0x360000);CHECK(memory);g_xbox_mem_offset=(ptrdiff_t)memory;
     _putenv_s("RECOMP_WIDESCREEN","1");
     cttr_camera_configure();
     for(unsigned player=0;player<4;player++) {
@@ -178,6 +195,27 @@ int main(void)
     CHECK(fabsf(captured[0]*640+captured[12]-0.75f)<0.0001f);
     CHECK(fabsf(captured[5]*480+captured[13]+1)<0.0001f);
     CHECK(fabsf(captured[12]+0.75f)<0.0001f&&captured[13]==1);
+    /* Both interaction mattes must reach the full frame through the real
+     * HUD projection, while repeated draws retain the authored geometry. */
+    MEMF(0x3343E4)=640;
+    uint32_t authored_x[8];
+    for(unsigned i=0;i<8;i++) {
+        MEMF(letterbox_addresses[i]) = (i==2||i==3||i==5||i==7) ? 0 : 640;
+        MEMF(letterbox_addresses[i]+4)=i<4 ? 480 : 0;
+        MEMF(letterbox_addresses[i]+8)=1;
+        authored_x[i]=MEM32(letterbox_addresses[i]);
+    }
+    for(unsigned draw=0;draw<2;draw++) {
+        g_esp=stack; sub_00034650(); CHECK(g_esp==stack+4);
+        for(unsigned i=0;i<8;i++) {
+            float ndc=letterbox_x[i]*captured[0]+captured[12];
+            CHECK(fabsf(ndc-((i==2||i==3||i==5||i==7) ? -1 : 1))<0.00001f);
+            CHECK(MEM32(letterbox_addresses[i])==authored_x[i]);
+            CHECK(MEMF(letterbox_addresses[i]+8)==1);
+        }
+        CHECK(letterbox_y[4]==426 && letterbox_y[5]==426);
+        CHECK(letterbox_y[6]==54 && letterbox_y[7]==54);
+    }
     run(1,16.0f/9,0,2,32.0f/9,1);
     CHECK(fabsf(captured[0]*0.5f-0.75f)<0.0001f);
     CHECK(fabsf(captured[5]*0.375f-1)<0.0001f);
@@ -185,6 +223,11 @@ int main(void)
     CHECK(captured[0]==1&&captured[5]==4.0f/3);
     _putenv_s("RECOMP_WIDESCREEN","0");
     cttr_camera_configure();
+    g_esp=stack; sub_00034650(); CHECK(g_esp==stack+4);
+    for(unsigned i=0;i<8;i++) {
+        CHECK(MEM32(letterbox_addresses[i])==authored_x[i]);
+        CHECK(letterbox_x[i]==((i==2||i==3||i==5||i==7) ? 0 : 640));
+    }
     g_ecx=0xB000; g_esp=stack; MEM32(0xA45C)=0;
     MEM32(stack+4)=0; MEM32(stack+8)=4; MEM32(stack+12)=0xA000;
     float meter_vertex=MEMF(0xA470), boost_vertex=MEMF(0xA670);

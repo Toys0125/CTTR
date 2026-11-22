@@ -17,6 +17,7 @@ extern void sub_001542E0_gen(void);
 extern void sub_00159590_gen(void);
 extern void sub_00156EE0_gen(void);
 extern void sub_00101900_gen(void);
+extern void sub_00034650_gen(void);
 static RECOMP_TLS float ui_aspect;
 static RECOMP_TLS uint32_t projection_kind;
 static RECOMP_TLS uint32_t projection_camera,projection_caller;
@@ -24,6 +25,28 @@ static RECOMP_TLS int hud_players, hud_player=-1;
 static int widescreen = 1;
 static uint64_t fourplayer_uid, twoplayer_uid, oneplayer_uid;
 static uint64_t player_uids[4], clash_uids[4];
+
+void sub_00034650(void)
+{
+    /* LetterboxPresentationElement draws two animated black quads using
+     * pixel-space vertices. The HUD projection fits a 4:3 safe area into
+     * 16:9; only these matte vertices must undo that horizontal fit.
+     * Keep their vertical animation, colour and the original draw intact. */
+    static const uint32_t x_addresses[] = {
+        0x3343F0, 0x334400, 0x33440C, 0x334418,
+        0x334424, 0x334430, 0x33443C, 0x334448
+    };
+    uint32_t saved[8];
+    if (widescreen) {
+        float center = MEMF(0x3343E4) * 0.5f;
+        for (unsigned i=0; i<8; i++) {
+            saved[i] = MEM32(x_addresses[i]);
+            MEMF(x_addresses[i]) = center + (MEMF(x_addresses[i])-center)*(4.0f/3.0f);
+        }
+    }
+    sub_00034650_gen();
+    if (widescreen) for (unsigned i=0; i<8; i++) MEM32(x_addresses[i])=saved[i];
+}
 
 static uint64_t widget_uid(const char *name)
 {

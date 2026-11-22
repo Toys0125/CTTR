@@ -5,7 +5,7 @@ The game now builds against its pinned `xboxrecomp/` submodule on
 (`37b61d589168adee3680fabd51805ee81427bf07`) and merges the saved CTTR runtime
 (`c7b39a8`). It retains the CPU combiner implementation from `ba736be`.
 The pinned toolkit integration commit is
-`dcf376cc49c4dd6281dba42853c654168ad2478d`.
+`c1033d458cda08749b3c96d5965e150c5da9ea0f`.
 
 The local native D3D11 renderer, direct GPU presentation, texture/geometry
 caches, surface coherence, DSP boot support and game integration hooks are
@@ -51,6 +51,35 @@ visually verified in the park. It uses 640 x 480 internal rendering in a
 test; this does not establish listening quality or full-game compatibility.
 These smoke samples are not replacements for the earlier controlled performance
 comparison in `PERFORMANCE.md`.
+
+### Conversation follow-up (2026-11-21)
+
+Widescreen character-interaction mattes now extend across the full frame.
+The bridge widens only the original `LetterboxPresentationElement` pixel
+vertices while drawing; the HUD safe area, matte animation and 4:3 coordinates
+remain intact. The display regression checks the actual HUD projection, repeated
+draws, restored vertex bits, animation writes and the guest stack convention.
+Coco's live conversation was also captured with both bars spanning the frame.
+
+Repeated EP control writes previously reset the host PCM assembly cursor.
+Live taps showed a rendered 32-sample slice being overwritten when the cursor
+repeated zero, creating sharp discontinuities between submitted periods.
+The cursor now stays independent of DSP firmware resets. The DSP boot test
+failed before this fix and passes afterward, including repeated writes at all
+24 tested cursor values, firmware reset transitions and partial-buffer retention.
+The monitor suite additionally verifies complete, ordered sample delivery with
+EP writes during every slice; its stopped-sequencer expectations now reflect
+the integration's existing hold behavior when no host mixer needs output.
+
+All four APU IRQ/boot/pause tests, three monitor variants, the display test and
+the game audio synchronization test pass. A final widescreen live run used a
+copied save and captured Coco's dialogue. In two 12-second dialogue windows,
+abnormal 256-sample-boundary jumps fell from 35 to zero (jump > 1,000 PCM units
+and > 8 times the mean neighboring differences). This is a focused discontinuity
+check, not a perceptual audio-quality score or a performance comparison.
+Master output was muted during capture; the PCM tap precedes master volume.
+Raw recordings/logs stay local under `build/performance/combiner-live/`;
+`benchmarks/dialogue-fixes-2026-11-21.json` records the measurements and scope.
 
 ## Build and launch
 

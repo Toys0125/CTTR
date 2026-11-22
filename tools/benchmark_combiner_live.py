@@ -25,6 +25,7 @@ def main():
     parser.add_argument("--exe", type=Path, required=True)
     parser.add_argument("--session", required=True)
     parser.add_argument("--software", action="store_true")
+    parser.add_argument("--widescreen", action="store_true")
     parser.add_argument("--seconds", type=int, default=35)
     parser.add_argument("--scene", choices=["park", "title"], default="park")
     parser.add_argument("--manual-route", action="store_true",
@@ -46,8 +47,8 @@ def main():
     env.update(RECOMP_TAS_CMDS=str(out / "cmds.txt"), RECOMP_TAS_STATUS=str(out / "status.json"),
                RECOMP_FB_CAPTURE=str(out / "shot"), RECOMP_FRAME_TIMINGS="1",
                RECOMP_SAVE_DIR=str(out / "save"), RECOMP_FRAME_RATE_LIMIT="0", RECOMP_VSYNC="0",
-               RECOMP_WINDOW_WIDTH="1280", RECOMP_WINDOW_HEIGHT="960", RECOMP_RENDER_SCALE="1",
-               RECOMP_WIDESCREEN="0", RECOMP_FULLSCREEN="0", RECOMP_MASTER_VOLUME="0",
+               RECOMP_WINDOW_WIDTH="1280", RECOMP_WINDOW_HEIGHT="720" if args.widescreen else "960", RECOMP_RENDER_SCALE="1",
+               RECOMP_WIDESCREEN="1" if args.widescreen else "0", RECOMP_FULLSCREEN="0", RECOMP_MASTER_VOLUME="0",
                RECOMP_PAD_LIVE=str(out / "pads.txt"),
                RECOMP_GPU_RASTER="0" if args.software else "1",
                RECOMP_GPU_PRESENT="0" if args.software else "1",
