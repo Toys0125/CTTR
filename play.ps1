@@ -21,8 +21,9 @@ if ($Settings) {
     exit $editor.ExitCode
 }
 $required = @('USB', 'AC97_READY', 'PB_EXEC', 'TITLE_KEVENTS',
-              'VBLANK', 'NV2A_IRQ', 'FB_WINDOW', 'AUDIO_HOST')
+              'NV2A_IRQ', 'FB_WINDOW', 'AUDIO_HOST')
 foreach ($name in $required) { Set-Item -Path "Env:RECOMP_$name" -Value '1' }
+$env:RECOMP_VBLANK = 'paced'
 # Single-CPU model: the console never ran two guest threads at once, and
 # titles lean on that. Without the lock their recompiled threads race on
 # host cores and a replayed session diverges in the game's own per-frame

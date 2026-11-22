@@ -1,6 +1,8 @@
 # Crash Tag Team Racing recompilation
 
-Local bring-up project using the sibling `../xboxrecomp` toolkit. This is a
+Local bring-up project using the pinned upstream-based `xboxrecomp/` submodule.
+See [UPSTREAM_PORT.md](UPSTREAM_PORT.md) for the v0.18.0 integration, validation and build.
+ This is a
 port under active bring-up. Startup movies, title/menu input, save creation,
 save loading, and the park's 3D scene and tutorial/HUD run. Park movement has
 been verified. Use `play.ps1 -NativeGraphics` for the current D3D11/DXGI path:
@@ -29,10 +31,10 @@ Run from this directory in PowerShell:
 
 ```powershell
 # Analysis through C generation; per-stage logs are written to logs/.
-rtk proxy ..\xboxrecomp\.venv\Scripts\python.exe .\pipeline.py
+rtk proxy xboxrecomp\.venv\Scripts\python.exe .\pipeline.py
 
 # Resume generation after a completed analysis:
-rtk proxy ..\xboxrecomp\.venv\Scripts\python.exe .\pipeline.py --from-stage recomp
+rtk proxy xboxrecomp\.venv\Scripts\python.exe .\pipeline.py --from-stage recomp
 
 # Configure and build the executable with symbols.
 rtk proxy powershell -NoProfile -File .\build.ps1

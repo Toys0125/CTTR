@@ -182,3 +182,65 @@ A second standard launch of that build averaged **153.3 FPS** over
 The two runs averaged **154.4 FPS** together. See
 `build/performance/split150final-drive.json`. The weekly Codex window
 had **45% remaining** at verification.
+
+## Live CPU combiner comparison (November 21, 2026)
+
+The `perf/nv2a-cpu-combiners` evaluator change was tested in the actual game,
+standing still at the park entrance facing Tyrannosaurus Wrecks. In this paired
+sample, software-renderer FPS rose from **6.39 to 8.31**
+(**30.0%**), and mean frame time fell by
+**23.1%**. This is an end-to-end live-game measurement,
+separate from the evaluator microbenchmarks.
+
+| Renderer | Reference FPS | Optimized FPS | Reference mean frame time | Optimized mean frame time | Timed duration per variant |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CPU software | 6.39 | 8.31 | 156.44 ms | 120.32 ms | approximately 40 seconds |
+| Native GPU | 319.71 | 328.77 | 3.13 ms | 3.04 ms | 35 seconds |
+
+Both variants used **4:3**, a **1280 x 960** window, native **640 x 480** internal
+rendering (scale 1), VSync off, and no frame cap. Hardware was a Ryzen 7 9800X3D
+and RTX 4070 on Windows 11. Audio hardware continued to run with output muted.
+Each launch used its own copy of the same save. Captures confirmed the same
+park viewpoint; a 15-second warmup after scene navigation preceded each sample.
+FPS is completed frame flips divided by elapsed host time from TAS status
+counters, not the status file's legacy `fps` field. Mean frame time is the
+reciprocal of that measured FPS.
+
+The two x64 MSVC 19.51.36263 `RelWithDebInfo` executables shared all game and
+runtime sources and flags (`/O2 /Ob1 /Zi /MD`). Only
+`src/kernel/nv2a_combiner.c` changed: reference from upstream `37b61d5`, optimized
+from `ba736be`. The rest of the runtime came from the saved local `c7b39a8`
+snapshot, which supplies the interfaces needed by this game. This isolates the
+evaluator change in the live title; it does not compare two complete upstream
+runtime versions.
+
+**Limits:** each renderer has one optimized run followed by one reference run.
+These are preliminary paired measurements, without counterbalanced repeats or
+a confidence interval. NPCs and animations continued to run, and draw counts
+varied slightly. The GPU pair's 2.8% FPS difference does not
+establish a GPU-path benefit: this change targets software pixel evaluation.
+The software renderer's existing visual differences from the GPU renderer are
+also outside the scope of this change. No pixel-perfect cross-run image claim
+is made. The existing p95 logger only covers the GPU path; its median
+five-second-window p95 was 4.118 ms reference and 3.965 ms optimized.
+
+The reviewable raw counters, executable hashes, settings, revisions, and
+per-run results are in
+[benchmarks/nv2a-combiner-live-2026-11-21.json](benchmarks/nv2a-combiner-live-2026-11-21.json).
+Full local logs, copied saves, and before/after BMP captures are under
+`build/performance/combiner-live/<session>/` (ignored by Git). The first two
+menu-navigation attempts are excluded; no loading or menu sample is used above.
+
+The driver is [tools/benchmark_combiner_live.py](tools/benchmark_combiner_live.py).
+After building the matched executables, repeat the GPU run with:
+
+```powershell
+python tools/benchmark_combiner_live.py --exe build/RelWithDebInfo/crash_tag_team_racing.combiner-fast.exe --session native-fast-repeat
+```
+
+For software rendering, add `--software --manual-route --seconds 40`. The driver
+waits for `scene-ready.flag` in its session directory. Use the game's existing
+`pads.txt` input protocol (`p1-a:180`, `p1-start:180`, `p1-right:180`) and `cmds.txt`
+capture command (`shot`) to navigate and verify the park. Create the flag after
+confirming the viewpoint. Repeat with `crash_tag_team_racing.combiner-baseline.exe`
+and a fresh session name. The driver applies the same 4:3 settings for both.

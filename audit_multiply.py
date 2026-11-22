@@ -3,9 +3,10 @@ import json
 from pathlib import Path
 import sys
 import capstone
+from toolkit_path import TOOLKIT
 
 PROJECT = Path(__file__).resolve().parent
-sys.path.insert(0, str(PROJECT.parent / "xboxrecomp"))
+sys.path.insert(0, str(TOOLKIT))
 from tools.disasm.loader import load_image
 
 image = load_image(str(PROJECT / "game_files/default.xbe"),

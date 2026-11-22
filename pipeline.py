@@ -1,11 +1,11 @@
-"""Regenerate this title's analysis and C sources using the sibling toolkit."""
+"""Regenerate analysis and C using the submodule or XBOXRECOMP_DIR override."""
 import argparse
 import os
 from pathlib import Path
 import subprocess
+from toolkit_path import TOOLKIT
 
 PROJECT = Path(__file__).resolve().parent
-TOOLKIT = PROJECT.parent / "xboxrecomp"
 PYTHON = TOOLKIT / ".venv" / "Scripts" / "python.exe"
 XBE = PROJECT / "game_files" / "default.xbe"
 ANALYSIS = PROJECT / "analysis"

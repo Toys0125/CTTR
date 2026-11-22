@@ -24,14 +24,21 @@ add_compile_definitions(
 # ── xboxrecomp toolkit ──────────────────────────────────────────
 #
 # Option A: xboxrecomp as a subdirectory (simplest)
-#   Place xboxrecomp/ next to your game project and use a relative path.
+#   Initialize the pinned xboxrecomp/ submodule inside this project.
 #
 # Option B: find_package (if you install xboxrecomp system-wide)
 #   find_package(xboxrecomp REQUIRED)
 #
 # Adjust this path to point to your xboxrecomp clone:
-set(XBOXRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../xboxrecomp" CACHE PATH
+set(XBOXRECOMP_DEFAULT "${CMAKE_CURRENT_SOURCE_DIR}/xboxrecomp")
+if(DEFINED ENV{XBOXRECOMP_DIR} AND NOT "$ENV{XBOXRECOMP_DIR}" STREQUAL "")
+    set(XBOXRECOMP_DEFAULT "$ENV{XBOXRECOMP_DIR}")
+endif()
+set(XBOXRECOMP_DIR "${XBOXRECOMP_DEFAULT}" CACHE PATH
     "Path to the xboxrecomp toolkit root directory")
+if(NOT EXISTS "${XBOXRECOMP_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "Toolkit not found at ${XBOXRECOMP_DIR}. Run git submodule update --init --recursive or set XBOXRECOMP_DIR.")
+endif()
 
 # Add xboxrecomp as a subdirectory -- this builds all 6 runtime libraries
 # and provides the 'xboxrecomp' umbrella target to link against.
@@ -111,7 +118,7 @@ target_compile_definitions(cttr_content_progress_test PRIVATE CTTR_CONTENT_PROGR
 add_executable(cttr_pc_input_test EXCLUDE_FROM_ALL src/pc_input_test.c)
 target_include_directories(cttr_pc_input_test PRIVATE ${XBOXRECOMP_DIR}/src/input)
 target_link_libraries(cttr_pc_input_test PRIVATE xbox_input)
-target_include_directories(cttr_sample PRIVATE ../xboxrecomp/src)
+target_include_directories(cttr_sample PRIVATE ${XBOXRECOMP_DIR}/src)
 target_link_libraries(cttr_sample PRIVATE dbghelp)
 
 add_executable(cttr_cpu_test EXCLUDE_FROM_ALL src/cpu_bridge.c src/cpu_bridge_test.c)

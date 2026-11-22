@@ -2,9 +2,10 @@
 import json
 from pathlib import Path
 import sys
+from toolkit_path import TOOLKIT
 
 PROJECT = Path(__file__).resolve().parent
-sys.path.insert(0, str(PROJECT.parent / "xboxrecomp"))
+sys.path.insert(0, str(TOOLKIT))
 from tools.disasm.loader import load_image
 from tools.recomp import config
 from tools.recomp.disasm import Disassembler

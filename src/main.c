@@ -317,7 +317,7 @@ static void configure_runtime_defaults(void)
         {"RECOMP_GUEST_LOCK", "1"},
         {"RECOMP_AC97_READY", "1"}, {"RECOMP_PB_EXEC", "1"},
         {"RECOMP_PB_WALK", "dma"},
-        {"RECOMP_TITLE_KEVENTS", "1"}, {"RECOMP_VBLANK", "1"},
+        {"RECOMP_TITLE_KEVENTS", "1"}, {"RECOMP_VBLANK", "paced"},
         {"RECOMP_NV2A_IRQ", "1"}, {"RECOMP_FB_WINDOW", "1"},
         {"RECOMP_GPU_RASTER", "1"}, {"RECOMP_GPU_PRESENT", "1"},
         {"RECOMP_GPU_DEFER_FENCES", "1"},

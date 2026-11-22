@@ -5,9 +5,9 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from toolkit_path import TOOLKIT
 
 PROJECT = Path(__file__).resolve().parent
-TOOLKIT = PROJECT.parent / "xboxrecomp"
 sys.path.insert(0, str(TOOLKIT))
 from tools.disasm.loader import load_image
 
