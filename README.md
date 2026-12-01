@@ -17,6 +17,29 @@ bring-up log predate uncapping and later renderer optimizations. See
 [MODERN_HOST.md](MODERN_HOST.md) for implementation and limitations, and
 [BRINGUP.md](BRINGUP.md) for historical debugging notes.
 
+## Recorded benchmark FPS
+
+Measured on a Ryzen 7 9800X3D and RTX 4070 running Windows 11. These are
+historical averages for the scenes and settings below; loading and initial
+shader compilation are excluded.
+
+| Scene / renderer | Average FPS | Settings | Sample duration |
+| --- | ---: | --- | --- |
+| Main park, Tomb Town / Fairy bridge view, native GPU | 155.78 | 2560 x 1440 window, widescreen, 2x render scale (960p internal), 165 FPS cap | 65 seconds |
+| Four-player Tiki Turbo, native GPU | 154.4 | 2560 x 1440, widescreen, 2x render scale (960p internal), 165 FPS cap | Two 40-second runs |
+| Park entrance facing Tyrannosaurus Wrecks, native GPU | 328.77 | 1280 x 960 window, 4:3, 1x render scale (640 x 480 internal), uncapped | 35 seconds |
+| Same park entrance, CPU software renderer | 8.31 | 1280 x 960 window, 4:3, 1x render scale (640 x 480 internal), uncapped | Approximately 40 seconds |
+
+VSync was off in all runs. The four-player runs averaged 155.5 and 153.3 FPS;
+their slowest one-second samples were 119 and 127 FPS. These results do not
+establish a minimum frame rate across the full game.
+
+The November 21, 2026 CPU combiner comparison measured **6.39 to 8.31 FPS**
+with software rendering, a **30.0%** increase. Its paired native GPU samples
+were **319.71 and 328.77 FPS**. Each renderer had one run per variant, so the
+GPU difference does not establish a benefit from the CPU combiner change.
+See [PERFORMANCE.md](PERFORMANCE.md) for methodology and detailed results.
+
 ## Prerequisites and original files
 
 Use your own original game files. No disc images, extracted assets, or generated

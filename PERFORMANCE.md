@@ -246,10 +246,8 @@ also outside the scope of this change. No pixel-perfect cross-run image claim
 is made. The existing p95 logger only covers the GPU path; its median
 five-second-window p95 was 4.118 ms reference and 3.965 ms optimized.
 
-The reviewable raw counters, executable hashes, settings, revisions, and
-per-run results are in
-[benchmarks/nv2a-combiner-live-2026-11-21.json](benchmarks/nv2a-combiner-live-2026-11-21.json).
-Full local logs, copied saves, and before/after BMP captures are under
+The FPS summary is in [README.md](README.md#recorded-benchmark-fps).
+Raw counters, full local logs, copied saves, and before/after BMP captures are under
 `build/performance/combiner-live/<session>/` (ignored by Git). The first two
 menu-navigation attempts are excluded; no loading or menu sample is used above.
 

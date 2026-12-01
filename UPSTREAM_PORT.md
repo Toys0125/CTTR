@@ -78,8 +78,7 @@ abnormal 256-sample-boundary jumps fell from 35 to zero (jump > 1,000 PCM units
 and > 8 times the mean neighboring differences). This is a focused discontinuity
 check, not a perceptual audio-quality score or a performance comparison.
 Master output was muted during capture; the PCM tap precedes master volume.
-Raw recordings/logs stay local under `build/performance/combiner-live/`;
-`benchmarks/dialogue-fixes-2026-11-21.json` records the measurements and scope.
+Raw recordings/logs stay local under `build/performance/combiner-live/`.
 
 ## Build and launch
 
