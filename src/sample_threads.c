@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "../../xboxrecomp/src/apu/apu_state.h"
+#include "apu/apu_state.h"
 
 enum { PROFILE_THREADS = 128, PROFILE_SYMBOLS = 256, PROFILE_DEPTH = 24 };
 typedef struct { char path[768]; unsigned count; } ProfileSyncPath;

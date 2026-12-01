@@ -1,0 +1,27 @@
+{
+  "upstream": "https://github.com/sp00nznet/xboxrecomp.git",
+  "base": "37b61d589168adee3680fabd51805ee81427bf07",
+  "target": "c1033d458cda08749b3c96d5965e150c5da9ea0f",
+  "commits": [
+    {
+      "commit": "c7b39a8ef069059b6f118f005330a49f6508f5a9",
+      "patch": "0001-cttr-runtime.patch",
+      "metadata": "0001-cttr-runtime.commit"
+    },
+    {
+      "commit": "fad3e045f38f8b648017706c0ea81d12e72ca143",
+      "patch": "0002-upstream-integration.patch",
+      "metadata": "0002-upstream-integration.commit"
+    },
+    {
+      "commit": "dcf376cc49c4dd6281dba42853c654168ad2478d",
+      "patch": "0003-bounded-cfg-probes.patch",
+      "metadata": "0003-bounded-cfg-probes.commit"
+    },
+    {
+      "commit": "c1033d458cda08749b3c96d5965e150c5da9ea0f",
+      "patch": "0004-host-pcm-periods.patch",
+      "metadata": "0004-host-pcm-periods.commit"
+    }
+  ]
+}

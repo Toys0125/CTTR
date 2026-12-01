@@ -1,0 +1,123 @@
+diff --git a/src/apu/apu_dsp.c b/src/apu/apu_dsp.c
+index 114e4ccdfdf2ef94ba65293ffe7b6ec74217a36e..5c12d59f07d58b1039945d0be6ae24a10e0c2096 100644
+--- a/src/apu/apu_dsp.c
++++ b/src/apu/apu_dsp.c
+@@ -179,7 +179,10 @@ void mcpx_apu_dsp_control_write(MCPXAPUState *d,int ep,uint32_t offset,uint32_t
+             if(reported[ep]++<3)
+                 fprintf(stderr,"[APU] %s boot-ROM DMA: %s (scratch -> 0x800 program words)\n",ep?"EP":"GP",loaded?"loaded":"source not ready");
+         }
+-        if(ep)d->ep_frame_div=0;
++        /* ep_frame_div assembles host PCM periods, independently of DSP
++         * firmware reset state. CTTR repeats EPRST writes during playback;
++         * resetting this cursor overwrites already rendered 32-sample slices
++         * (and discards a partial period), producing audible clicks. */
+     }
+     qemu_mutex_unlock(&d->lock);
+ }
+diff --git a/tests/apu_irq/dsp_boot_test.c b/tests/apu_irq/dsp_boot_test.c
+index b3e6019f5439c752ad8628afef353774575d1874..f41b735234c5ead55e82c25fac54eebd90059d62 100644
+--- a/tests/apu_irq/dsp_boot_test.c
++++ b/tests/apu_irq/dsp_boot_test.c
+@@ -35,9 +35,20 @@ int main(void)
+         }
+         /* A running write must not reboot; an actual reset release must. */
+         put(ram,first+24,0x00123456);
+-        mcpx_apu_mmio_write(d,control,3,4);CHECK(visible[6]==0xCCCCCC);
++        for(unsigned phase=0;phase<24;phase++) {
++            /* This is the host PCM assembly cursor, independent of DSP
++             * firmware state. Resetting it overwrites a partial period. */
++            d->ep_frame_div=phase;
++            for(unsigned i=0;i<256;i++)d->monitor.frame_buf[i][0]=(int16_t)(i+1);
++            mcpx_apu_mmio_write(d,control,3,4);
++            CHECK(d->ep_frame_div==phase);
++            for(unsigned i=0;i<256;i++)CHECK(d->monitor.frame_buf[i][0]==(int16_t)(i+1));
++        }
++        CHECK(visible[6]==0xCCCCCC);
+         mcpx_apu_mmio_write(d,control,1,4);
++        CHECK(d->ep_frame_div==23);
+         mcpx_apu_mmio_write(d,control,3,4);CHECK(visible[6]==0x123456);
++        CHECK(d->ep_frame_div==23);
+         /* Bad source pages cannot cause a partial firmware publication. */
+         put(ram,table+8,second+1);
+         put(ram,first+24,0x00543210);
+diff --git a/tests/apu_monitor/test_main.c b/tests/apu_monitor/test_main.c
+index cee66f564984eb9959b908750927061aa2e9d2a7..b37e1c09e471a9c2a88fdf7e262d71ccab482924 100644
+--- a/tests/apu_monitor/test_main.c
++++ b/tests/apu_monitor/test_main.c
+@@ -30,6 +30,7 @@ extern volatile int g_audio_muted;
+  * a consumption clock drains (dev_*). */
+ static int16_t got[PERIOD * 8][2];
+ static int got_samples, got_calls;
++static int ep_control_writes;
+ 
+ static int      dev_model;          /* pacing case: check sequence numbers  */
+ static uint64_t dev_tail, dev_head; /* samples submitted / consumed         */
+@@ -86,6 +87,8 @@ static void run_period(MCPXAPUState *d)
+             mixbins[1][i] = right_of(k, i);
+         }
+         d->ep_frame_div = k;
++        if (ep_control_writes)
++            mcpx_apu_dsp_control_write(d, 1, NV_PAPU_GPRST, 3);
+         mcpx_apu_dsp_frame(d, mixbins);
+         mcpx_apu_monitor_frame(d);
+         if (k < 7)
+@@ -789,8 +792,8 @@ static void frame_pacing_stall_case(void)
+  * DirectSound's SSL service routine stops the sequencer and starts it again
+  * (SECTL 0x07, then 0x0F a few hundred microseconds later). A frame that
+  * reads SECTL inside that gap must not be played as a silent slice: it is
+- * held, like a trapped front end. A sequencer that stays off past the hold,
+- * or that never rendered, gets lightweight frames as before. */
++ * held, like a trapped front end. With no software mixer or test tone,
++ * even a longer stop preserves the partial DSP period until restart. */
+ #define SECTL_ON  0x0Fu
+ #define SECTL_OFF 0x07u
+ 
+@@ -802,8 +805,8 @@ static void frame_kind_case(void)
+ 
+     if (!d) { failures++; return; }
+     d->regs[NV_PAPU_SECTL] = SECTL_OFF;
+-    CHECK("off before the VP ever rendered: lightweight",
+-          mcpx_apu_frame_kind(d, 0) == APU_FRAME_LIGHT);
++    CHECK("off without an independent host producer: held",
++          mcpx_apu_frame_kind(d, 0) == APU_FRAME_HELD);
+     d->regs[NV_PAPU_SECTL] = SECTL_ON;
+     CHECK("sequencer on: render", mcpx_apu_frame_kind(d, 100) == APU_FRAME_RENDER);
+ 
+@@ -817,11 +820,11 @@ static void frame_kind_case(void)
+     CHECK("a new stop is held from its own start",
+           mcpx_apu_frame_kind(d, 10000) == APU_FRAME_HELD &&
+           mcpx_apu_frame_kind(d, 14999) == APU_FRAME_HELD);
+-    CHECK("off past the hold: lightweight",
+-          mcpx_apu_frame_kind(d, 15000) == APU_FRAME_LIGHT);
+-    CHECK("and stays lightweight, not held again",
+-          mcpx_apu_frame_kind(d, 15100) == APU_FRAME_LIGHT &&
+-          mcpx_apu_frame_kind(d, 90000) == APU_FRAME_LIGHT);
++    CHECK("off past the hold without a host producer: held",
++          mcpx_apu_frame_kind(d, 15000) == APU_FRAME_HELD);
++    CHECK("partial DSP period stays held until sequencer restart",
++          mcpx_apu_frame_kind(d, 15100) == APU_FRAME_HELD &&
++          mcpx_apu_frame_kind(d, 90000) == APU_FRAME_HELD);
+ 
+     d->regs[NV_PAPU_SECTL] = SECTL_ON;
+     d->regs[NV_PAPU_FECTL] = NV_PAPU_FECTL_FEMETHMODE_TRAPPED;
+@@ -928,6 +931,20 @@ int main(int argc, char **argv)
+     CHECK("ten periods, ten submits", got_calls == 10);
+     CHECK("ten periods, 2560 samples", got_samples == 10 * PERIOD);
+ 
++    /* CTTR repeats an EP control write from its sample-limit service.
++     * Every 32-sample slice must still reach the output exactly once. */
++    qemu_mutex_init(&d->lock);
++    ep_control_writes = 1;
++    got_calls = got_samples = 0;
++    run_period(d);
++    CHECK("EP control writes retain a complete output period",
++          got_calls == 1 && got_samples == PERIOD);
++    for (ok = 1, i = 0; i < PERIOD; i++)
++        if (got[i][0] != want_l(i) || got[i][1] != want_r(i)) ok = 0;
++    CHECK("EP control writes do not overwrite or reorder samples", ok);
++    ep_control_writes = 0;
++    qemu_mutex_destroy(&d->lock);
++
+     free(d);
+     pacing_case();
+     trapped_case();

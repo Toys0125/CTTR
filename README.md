@@ -1,66 +1,121 @@
 # Crash Tag Team Racing recompilation
 
-Local bring-up project using the pinned upstream-based `xboxrecomp/` submodule.
-See [UPSTREAM_PORT.md](UPSTREAM_PORT.md) for the v0.18.0 integration, validation and build.
- This is a
-port under active bring-up. Startup movies, title/menu input, save creation,
-save loading, and the park's 3D scene and tutorial/HUD run. Park movement has
-been verified. Use `play.ps1 -NativeGraphics` for the current D3D11/DXGI path:
-native vertex programs, unlit fixed-function transforms, GPU-owned render
-surfaces and compressed textures. Menu performance is over 60 FPS; the updated
-main-park save now holds 30 FPS after correcting host vertical-blank timing.
-The transition into Mystery Island, its arrival cutscene and movement inside
-the area are verified at 30 FPS after fixing DSP firmware boot DMA.
-Pirates of the Carburetor now runs around 30 FPS at 1440p fullscreen with
-the complete rear-view mirror visible. Native controller polling fixes the
-observed all-controls freeze. Audio interrupt masking and driver synchronization
-remove the frequent racing dropouts; the user confirmed clean racing audio.
-Native graphics is the default for normal launcher and direct EXE launches.
-The older software and GPU compatibility modes remain available for diagnosis.
-See `MODERN_HOST.md` for implementation details and current limits.
+Windows x64 static recompilation project for the USA Xbox release of Crash
+Tag Team Racing. It uses [xboxrecomp](https://github.com/sp00nznet/xboxrecomp)
+through the pinned `xboxrecomp/` Git submodule for analysis, code generation,
+and the Xbox runtime. This repository is not a game distribution.
 
-The original assets remain at:
-`G:\Games\CxbxReloaded\Games\Crash Tag Team Racing (USA)`.
-`src/main.c` uses that absolute directory for the XBE and game data. A local
-copy of just `default.xbe` in `game_files/` is used for offline analysis.
-Both copies must match when regenerating code.
+Implemented features include native D3D11/DXGI rendering, widescreen and render
+scaling, PC settings, keyboard input, four local controller ports, frame-rate
+controls, and an optional PSP/PS2 content overlay. Recorded gameplay checks
+cover startup movies, menus, saving/loading, park movement, Mystery Island,
+and Pirates of the Carburetor. These checks are not a full-game playthrough.
 
-## Commands
+The frame-rate cap defaults to Unlimited. Earlier 30 FPS measurements in the
+bring-up log predate uncapping and later renderer optimizations. See
+[PERFORMANCE.md](PERFORMANCE.md) for recorded results and their hardware/settings,
+[MODERN_HOST.md](MODERN_HOST.md) for implementation and limitations, and
+[BRINGUP.md](BRINGUP.md) for historical debugging notes.
 
-Run from this directory in PowerShell:
+## Prerequisites and original files
+
+Use your own original game files. No disc images, extracted assets, or generated
+game code are distributed here. [GAME_FILES.md](GAME_FILES.md) records SHA-256
+hashes and sizes for the locally verified Xbox files and optional PSP/PS2 ISOs.
+Match the pinned Xbox executable before generating code.
+
+- Windows x64, CMake 3.20 or newer, and MSVC with the Windows SDK and C++ build tools.
+- Initialize the submodule and its Python virtual environment as shown below.
+  The recorded setup used Python 3.12 and Capstone 5.0.9.
+- `build.ps1` currently selects the Visual Studio 18 2026 generator and invokes
+  `rtk`. Install RTK to use that wrapper, or run CMake directly.
+
+## Toolkit submodule
+
+For an existing clone, run from this project directory:
 
 ```powershell
-# Analysis through C generation; per-stage logs are written to logs/.
-rtk proxy xboxrecomp\.venv\Scripts\python.exe .\pipeline.py
-
-# Resume generation after a completed analysis:
-rtk proxy xboxrecomp\.venv\Scripts\python.exe .\pipeline.py --from-stage recomp
-
-# Configure and build the executable with symbols.
-rtk proxy powershell -NoProfile -File .\build.ps1
-
-# Launch without a timeout or watchdog.
-rtk proxy powershell -NoProfile -File .\play.ps1 -NativeGraphics
-
-# Borderless fullscreen with automatic GPU resolution scaling.
-rtk proxy powershell -NoProfile -File .\play.ps1 -Fullscreen
-
-# Test hardware rasterization; vertex execution remains on the CPU.
-rtk proxy powershell -NoProfile -File .\play.ps1 -GpuRaster
-
-# Software compatibility renderer, for diagnosis.
-rtk proxy powershell -NoProfile -File .\play.ps1 -SoftwareRaster
-
-# Bounded diagnostic boot, with a 10-second watchdog and keyboard input.
-rtk proxy powershell -NoProfile -File .\run.ps1 -Seconds 30
+python tools/setup_toolkit.py
+git submodule update --init --recursive
+python -m venv xboxrecomp/.venv
+./xboxrecomp/.venv/Scripts/python.exe -m pip install capstone==5.0.9 pytest
 ```
 
-The build uses Visual Studio 2026, MSVC x64, CMake, and four parallel build
-jobs. The pipeline uses Python 3.12 and Capstone 5.0.9 in the toolkit's
-`.venv`. Generated sources and all analysis remain specific to this project.
-Measured missing callback entries are kept in the tracked
-`runtime-seeds.json`; `pipeline.py` and `supplement.py` both read it.
-Ghidra naming is optional and has not been run.
+For a new clone, use `git clone <project-repository-url>`, then run the commands
+above. Run the setup helper before attempting a recursive submodule checkout.
+The submodule URL is https://github.com/sp00nznet/xboxrecomp.git. The local
+integration is based on upstream v0.18.0 (37b61d5) and retains the CTTR runtime
+and optimized CPU combiners. See [UPSTREAM_PORT.md](UPSTREAM_PORT.md) for the
+port, validation and build commands.
+
+The integration commit `c1033d458cda08749b3c96d5965e150c5da9ea0f` is not yet
+available from upstream. [Checked-in Git patches](patches/xboxrecomp/README.md)
+and original commit metadata let the setup helper recover that exact commit
+from public upstream history. It verifies every recovered tree and commit hash,
+then checks out the recorded pin. Existing tracked edits are preserved. This
+needs only Git and Python's standard library; no external bundle is required.
+The sibling development checkout remains separate from this pinned integration.
+
+To use that development checkout, select it with an absolute path before
+running Python helpers and configure CMake to use the same checkout:
+
+```powershell
+$env:XBOXRECOMP_DIR = (Resolve-Path ../xboxrecomp).Path
+& "$env:XBOXRECOMP_DIR/.venv/Scripts/python.exe" ./pipeline.py
+cmake -S . -B build -G 'Visual Studio 18 2026' -A x64 "-DXBOXRECOMP_DIR=$env:XBOXRECOMP_DIR"
+```
+
+Python helpers and `test-toolkit.ps1` honor `XBOXRECOMP_DIR`; CMake uses it as
+the default for a new build directory. An existing CMake cache retains its
+toolkit path until explicitly changed with `-DXBOXRECOMP_DIR=...`. To switch
+back, remove the environment override and configure with
+`"-DXBOXRECOMP_DIR=$PWD/xboxrecomp"`. Each checkout needs its own Python venv.
+
+## Game setup and commands
+
+1. Extract the Xbox files outside version control and copy the matching
+   `default.xbe` to `game_files/default.xbe` for analysis.
+2. Set `YOUR_GAME_XBE_PATH` and `YOUR_GAME_DIR` in `src/main.c` to your executable
+   and extracted directory. These remain compile-time constants with developer
+   defaults; there is no launcher flag for the base game directory.
+3. Run the pipeline and build. Generated sources in `src/recomp/gen/` and
+   `src/recomp/observed.c` are ignored, so a fresh checkout needs generation.
+   Keep the analysis and runtime executables identical. The toolkit fixes
+   described above are required to reproduce the working build.
+
+From the project directory in PowerShell (using the default submodule path):
+
+```powershell
+# Analysis through C generation; logs go to logs/.
+./xboxrecomp/.venv/Scripts/python.exe ./pipeline.py
+
+# Resume generation after analysis.
+./xboxrecomp/.venv/Scripts/python.exe ./pipeline.py --from-stage recomp
+
+# Configure/build with symbols, MSVC x64, four jobs.
+powershell -NoProfile -File ./build.ps1
+
+# Normal launch; native graphics is the default.
+powershell -NoProfile -File ./play.ps1
+powershell -NoProfile -File ./play.ps1 -Fullscreen
+
+# Diagnostic compatibility modes and bounded boot.
+powershell -NoProfile -File ./play.ps1 -GpuRaster
+powershell -NoProfile -File ./play.ps1 -SoftwareRaster
+powershell -NoProfile -File ./run.ps1 -Seconds 30
+```
+
+To build without the RTK wrapper (adjust the generator for your compiler):
+
+```powershell
+cmake -S . -B build -G 'Visual Studio 18 2026' -A x64
+cmake --build build --config RelWithDebInfo --parallel 4 --target crash_tag_team_racing
+```
+
+CMake accepts `-DXBOXRECOMP_DIR="C:/path/to/xboxrecomp"`; set the environment
+variable to match for Python helpers. Generated sources and analysis remain
+local. `runtime-seeds.json` stores measured callback entries used by the pipeline
+and `supplement.py`. Ghidra naming is optional.
 
 ## Display controls
 
@@ -90,7 +145,7 @@ Normal play uses continuous real time so unlocked rendering does not speed
 up the simulation. Diagnostic replays can retain the original 60 Hz clock
 with `RECOMP_DETERMINISTIC_CLOCK=1`.
 The FPS readout appears in the window title while windowed. Settings are
-stored per Windows user in `%LOCALAPPDATA%\CTTR\settings.ini`.
+stored per Windows user in `%LOCALAPPDATA%\\\\CTTR\\\\settings.ini`.
 
 Local multiplayer exposes four controller ports by default. Host XInput
 slots 0–3 correspond to the original game's 1P–4P join columns. Each port
@@ -111,12 +166,12 @@ input rather than a console unplug notification. Diagnostic overrides
 can change the default topology.
 
 The standalone editor remains accessible with
-`powershell -File .\play.ps1 -Settings` or the executable's `--settings`
+`powershell -File .\\\\play.ps1 -Settings` or the executable's `--settings`
 argument. It also accepts custom window sizes and provides Restore defaults.
 Its saved changes apply on the next game launch.
 
 Explicit launcher flags override saved choices for that launch, as do
-`RECOMP_*` environment overrides used by diagnostic launchers. For example,
+`RECOMP_\\\*` environment overrides used by diagnostic launchers. For example,
 `-WindowWidth 1920 -WindowHeight 1080 -VSync -FrameRateLimit 120 -MasterVolume 75 -MuteInBackground`.
 `-FrameRateLimit 0` selects Unlimited.
 Existing `-Fullscreen`, `-StandardAspect`, and `-RenderScale` flags also
@@ -141,20 +196,21 @@ size, and the host increases GPU target resolution separately.
 
 The optional imported pack adds five PSP transfer cars to character selection,
 restores four driving stages in the original track menus, and provides a separate
-PSP training launch. See [EXTRA_CONTENT.md](EXTRA_CONTENT.md) for the content list,
+PSP training launch. See [EXTRA\_CONTENT.md](EXTRA_CONTENT.md) for the content list,
 import instructions and training save profile.
 
 ## Binary facts
 
-- Title: Crash Tag Team Racing
-- Title ID: `0x56550041`, retail, version 2
-- SHA-256: see `analysis/xbe.sha256`
-- Entry: `0x0011D013`; image base: `0x00010000`
-- Image size: `0x0037B540`; XBE file size: 3,448,832 bytes
-- Kernel thunk table: `0x002B97E0`; imports: 136
-- XDK libraries: build 5849
-- `.text`: `0x00011000`, size `0x00231E24`
-- 29 sections, including executable XDK and Bink/Dolby sections
+* Title: Crash Tag Team Racing
+* Title ID: `0x56550041`, retail, version 2
+* XBE SHA-256: `5d3959120fbe079e12e0fdcb9afbaddcc9284af2a9102dd474bf6d6fa46c8578`
+* Full original-file inventory and ISO hashes: [GAME\_FILES.md](GAME_FILES.md)
+* Entry: `0x0011D013`; image base: `0x00010000`
+* Image size: `0x0037B540`; XBE file size: 3,448,832 bytes
+* Kernel thunk table: `0x002B97E0`; imports: 136
+* XDK libraries: build 5849
+* `.text`: `0x00011000`, size `0x00231E24`
+* 29 sections, including executable XDK and Bink/Dolby sections
 
 Disassembly includes all executable sections, excluding conventional PE data
 sections as defined by the toolkit. Recompilation uses recovered ABI data and
@@ -162,8 +218,9 @@ sections as defined by the toolkit. Recompilation uses recovered ABI data and
 
 ## Host setup
 
-The host is copied from `templates/new-game/`, with the game's paths and entry
-address filled in. The entry address resolves through `recomp_lookup()`;
+The host originated from the toolkit's `templates/new-game/` template and now
+includes project-specific bridges. The entry address resolves through
+`recomp_lookup()`;
 this also works when the generated entry symbol changes during naming.
 Project-local bridges preserve the original XDK fiber behavior using native
 Windows fibers and connect the title's GPU semaphore to command execution.
@@ -173,3 +230,21 @@ for its original XDK event waits.
 
 Original binaries, assets, generated C, analysis, build products, and logs
 are excluded from version control by `.gitignore`.
+
+## Validation
+
+The Python content converters can be checked without the original discs:
+
+```powershell
+python -m unittest discover -s tools -p 'test_*.py'
+```
+
+CMake defines standalone native regression targets, including
+`cttr_frame_pacing_test`, `cttr_gpu_poll_test`, `cttr_settings_test`,
+`cttr_pc_menu_test`, `cttr_display_test`, and the `cttr_content\\\*_test` targets.
+Build a target with `cmake --build build --config RelWithDebInfo --target <name>`
+and run its executable from `build/RelWithDebInfo/`. These are explicit targets,
+not an automatically registered CTest suite. Some require the toolkit headers
+or libraries. `test-toolkit.ps1` runs the toolkit's disassembler/recompiler tests
+and currently assumes the Visual Studio 2026 Community installation path;
+adjust it for another edition/location.

@@ -1,4 +1,13 @@
-# Main park performance
+# Recorded performance
+
+These are historical measurements on a particular machine and toolkit build,
+not fresh benchmarks or guaranteed frame rates. Raw evidence under `build/`
+is ignored and is not included in a checkout. The measurements used additional
+local toolkit modifications now retained in the CTTR integration pin; see
+[README.md](README.md) for setup using the checked-in Git patches. The current default cap is Unlimited; the 165 FPS
+cap below was selected for those runs.
+
+## Main park
 
 The final 65-second park bridge benchmark averaged **155.78 presented FPS**.
 The GPU's five-second intervals had a median of **155.7 FPS** and a minimum of
@@ -50,7 +59,7 @@ and underreports high frame rates.
 - Cache startup debug environment settings outside mesh loops, and collect
   per-command survey counts only when `RECOMP_PB_SCAN` is enabled.
 
-The renderer changes are in the adjacent `xboxrecomp/src/kernel` sources;
+The renderer changes are in the development toolkit's `src/kernel` sources;
 the projection debug-setting change is in `src/camera_bridge.c`.
 
 ## Validation
@@ -73,19 +82,32 @@ Passed checks:
   pacing regression executables.
 - `git diff --check` in the toolkit repository.
 
-To repeat a stationary benchmark, launch with the TAS status/log and diagnostic
-mode paths under `build/performance`, then run:
+To repeat a stationary benchmark, create `build/performance` and launch with
+the following environment in the same PowerShell session. `play.ps1` redirects
+stderr to `logs/boot.stderr.log`; the benchmark expects its session-specific
+log, so redirect the executable directly for this diagnostic run:
 
 ```powershell
-rtk python tools/benchmark_renderer.py --session phase5 --sustain 65
+New-Item -ItemType Directory -Force build/performance | Out-Null
+Set-Content build/performance/mode.txt '0'
+$env:RECOMP_RENDER_DIAG = "$PWD/build/performance/mode.txt"
+$env:RECOMP_TAS_STATUS = "$PWD/build/performance/phase5-status.json"
+$env:RECOMP_TAS_CMDS = "$PWD/build/performance/commands.txt"
+$env:RECOMP_FRAME_RATE_LIMIT = '165'
+$env:RECOMP_VSYNC = '0'
+& ./build/RelWithDebInfo/crash_tag_team_racing.exe 2> build/performance/phase5.stderr.log
+```
+
+Keep the game running in a stationary scene and run the benchmark in a second
+PowerShell session from this project directory. Match the recorded resolution,
+aspect, and render scale through PC Settings before comparing results:
+
+```powershell
+python tools/benchmark_renderer.py --session phase5 --sustain 65
 ```
 
 `--geometry` compares decoded caching disabled (64), streaming GPU buffers
 (128), and production (0), without moving the camera. The tool restores mode 0.
-
-The authorized weekly usage stop condition was monitored through the local
-Codex app-server `account/rateLimits/read` endpoint. At completion, the weekly
-window had **48% remaining**, above the requested 40% stop threshold.
 
 ## Four-player split screen
 
@@ -180,8 +202,8 @@ and `build/performance/split150light-quality.json`.
 A second standard launch of that build averaged **153.3 FPS** over
 40 seconds and dropped to 127 FPS in its slowest one-second sample.
 The two runs averaged **154.4 FPS** together. See
-`build/performance/split150final-drive.json`. The weekly Codex window
-had **45% remaining** at verification.
+`build/performance/split150final-drive.json`.
+
 
 ## Live CPU combiner comparison (November 21, 2026)
 

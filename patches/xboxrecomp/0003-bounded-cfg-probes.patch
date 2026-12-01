@@ -1,0 +1,44 @@
+diff --git a/tools/recomp/disasm.py b/tools/recomp/disasm.py
+index 7576a31c5a9982019cbe561394e7a09def1d3f2c..8feb7b89d0cf3867af5e29dc8347484251e1991e 100644
+--- a/tools/recomp/disasm.py
++++ b/tools/recomp/disasm.py
+@@ -184,8 +184,24 @@ class Disassembler:
+         """Instructions from `entry` up to the end of raw_bytes[:size], the way
+         Capstone's disasm walks them: it stops at the first undecodable byte."""
+         if self._cfg_cache is None:
+-            for cs_insn in self._cs.disasm(raw_bytes[offset:size], entry):
+-                yield self._decode_instruction(cs_insn)
++            # Capstone eagerly decodes each C-call input even though its
++            # Python iterator is lazy. Bound short callback probes without
++            # changing the instruction/cache representation used upstream.
++            batch_size = 64
++            address = entry
++            while offset < size:
++                count = 0
++                window = raw_bytes[offset:min(size, offset + batch_size * 15)]
++                for cs_insn in self._cs.disasm(window, address, count=batch_size):
++                    count += 1
++                    consumed = cs_insn.address + cs_insn.size - address
++                    yield self._decode_instruction(cs_insn)
++                if not count:
++                    return
++                offset += consumed
++                address += consumed
++                if count < batch_size:
++                    return
+             return
+         address = entry
+         while offset < size:
+diff --git a/tools/recomp/test_mul_width.py b/tools/recomp/test_mul_width.py
+index 8d7572fbddae79f32acd18947bbf87b28a8d40c9..09224e044498082b7ce11a31d9bb7c21d778247f 100644
+--- a/tools/recomp/test_mul_width.py
++++ b/tools/recomp/test_mul_width.py
+@@ -55,7 +55,7 @@ def test_one_operand_mul_width_compiled(tmp_path):
+     prelude = r"""
+ #include <stdint.h>
+ #include <stdio.h>
+-static uint32_t eax, edx, ecx, memory_value, memory_address, memory_reads;
++static uint32_t eax, edx, ecx, memory_value, memory_address, memory_reads, _fa;
+ #define LO8(r) ((uint8_t)(r))
+ #define HI8(r) ((uint8_t)((r) >> 8))
+ #define LO16(r) ((uint16_t)(r))

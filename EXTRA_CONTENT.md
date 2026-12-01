@@ -33,14 +33,24 @@ Requires Python 3.10 or newer and Pillow (`python -m pip install Pillow`).
 From the game project directory, run:
 
 ```powershell
-powershell -File .\import-content.ps1
+powershell -File .\import-content.ps1 `
+  -PspIso 'C:\GameDumps\PSP\Crash Tag Team Racing (USA).iso' `
+  -Ps2Iso 'C:\GameDumps\PS2\Crash Tag Team Racing (USA).iso' `
+  -XboxDirectory 'C:\GameDumps\Xbox\Crash Tag Team Racing (USA)'
 ```
 
-The defaults use the supplied PSP and PS2 ISO paths and the original Xbox game
-directory. Override them with `-PspIso`, `-Ps2Iso` and `-XboxDirectory`.
+Supply your own source paths using `-PspIso`, `-Ps2Iso` and `-XboxDirectory`.
+The wrapper's defaults refer to the original development machine and are not
+portable. [GAME_FILES.md](GAME_FILES.md) lists the measured SHA-256 hashes and
+sizes of the source ISOs and extracted Xbox files. Check those before importing;
+disc identifier checks alone do not establish that every source byte matches.
 The importer verifies the USA disc identifiers, converts PS2/PSP geometry and
 textures, builds native menu and map resources, and records member hashes in
 `content/manifest.json`. Original source files are read only.
+The manifest records converted-member
+input/output hashes and ISO paths/sizes; it does not currently record or enforce
+whole-ISO SHA-256 hashes. The optional pack contains game assets and belongs in
+the ignored `content/` directory, outside version control.
 
 An existing output directory is never overwritten. For a fresh import, pass
 `-OutputDirectory build/content-new`, then point `CTTR_CONTENT_DIR` to that
@@ -82,6 +92,7 @@ triangle strips, hidden PS2 triangle suppression flags, culling metadata,
 localized menu keys and minimap calibration. Native tests cover overlay routing,
 path isolation, diagnostic startup and existing widescreen HUD behavior.
 
-Runtime captures and input scripts are under `build/ui-review`. Verification
+Historical local runtime captures and input scripts are under the ignored
+`build/ui-review` directory and are not included in a checkout. Verification
 uses the game's framebuffer capture and TAS/PadLive controller interface.
 Runtime spot checks do not constitute a complete playthrough of every stage.

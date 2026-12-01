@@ -1,0 +1,6 @@
+tree f18ee3c78fed0f195f76dbecc8ff75990d733cf0
+parent dcf376cc49c4dd6281dba42853c654168ad2478d
+author Toys0125 <marcus.g.stange@gmail.com> 1795314112 -0600
+committer Toys0125 <marcus.g.stange@gmail.com> 1795314112 -0600
+
+Preserve host PCM periods across EP control writes

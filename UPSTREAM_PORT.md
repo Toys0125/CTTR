@@ -83,13 +83,18 @@ Raw recordings/logs stay local under `build/performance/combiner-live/`;
 
 ## Build and launch
 
-The integration commits are local until explicitly published. The build package
-includes a toolkit Git bundle so the submodule commit can be recovered without
-an upstream publication. For an already initialized submodule:
+The integration commits remain local pending upstream publication. The four
+Git patches and original commit metadata in `patches/xboxrecomp/` recover the
+exact pinned commit from public upstream history, including the original merge
+parents. The setup helper verifies each tree and commit hash using a temporary
+index before switching the toolkit checkout. It also works with an existing
+initialized submodule and preserves tracked edits.
 
 ```powershell
-git -C xboxrecomp fetch <path-to-xboxrecomp-integration.bundle> cttr/upstream-integration
-git -C xboxrecomp checkout FETCH_HEAD
+python tools/setup_toolkit.py
+git submodule update --init --recursive
+python -m venv xboxrecomp/.venv
+./xboxrecomp/.venv/Scripts/python.exe -m pip install capstone==5.0.9 pytest
 cmake -S . -B build -G 'Visual Studio 18 2026' -A x64 "-DXBOXRECOMP_DIR=$PWD/xboxrecomp"
 cmake --build build --config RelWithDebInfo --parallel 4 --target crash_tag_team_racing
 powershell -File ./play.ps1 -StandardAspect -RenderScale 1 -WindowWidth 1280 -WindowHeight 960

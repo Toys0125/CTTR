@@ -33,7 +33,7 @@ $env:RECOMP_VBLANK = 'paced'
 # would switch threads anyway.
 $env:RECOMP_GUEST_LOCK = '1'
 $quiet = @('PB_WALK', 'NV2A_TRACE', 'PB_SCAN', 'PB_EXEC_VERBOSE', 'JMP_DIAG',
-           'WAIT_DIAG', 'TRACE_ARGS', 'TRACE_DEREF', 'KEY_TRACE', 'INPUT_DIAG',
+           'WAIT_DIAG', 'TRACE_ARGS', 'TRACE_DEREF', 'KEY_TRACE', 'INPUT_DIAG', 'INPUT_DIAGNOSTICS',
            'APU_RING', 'AUDIO_ZERO_DIAG', 'AUDIO_WAV', 'AUDIO_WAV_SECS',
            'FRAME_TRACE', 'FRAME_TRACE_METHODS', 'FB_DUMP', 'FB_DUMP_FLIPS',
            'TEX_DUMP', 'TEX_DUMP_EVERY', 'PAD_LIVE', 'USB_STATS', 'GPU_RASTER', 'FB_CAPTURE',
@@ -87,6 +87,7 @@ if ($FrameTrace) {
 }
 if ($InputDiagnostics) {
     $env:RECOMP_INPUT_DIAG = '1'
+    $env:RECOMP_INPUT_DIAGNOSTICS = '1'
     $env:RECOMP_KEY_TRACE = '1'
     $env:RECOMP_USB_STATS = '1'
 }

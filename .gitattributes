@@ -1,0 +1,3 @@
+# Exact patch bytes and original commit metadata are used for Git recovery.
+patches/xboxrecomp/*.patch -text -whitespace
+patches/xboxrecomp/*.commit -text

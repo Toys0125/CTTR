@@ -60,6 +60,8 @@ def main():
         code = translator.translate_function(address, functions[address])
         if not code:
             raise ValueError(f"Translation failed for {address:08X}")
+        if address == 0x002B36C0:
+            code = code.replace("void sub_002B36C0(void)", "void sub_002B36C0_gen(void)")
         output.append(code)
     output += ["recomp_func_t recomp_lookup_observed(uint32_t address)", "{", "    switch (address) {"]
     output += [f"    case 0x{address:08X}: return sub_{address:08X};" for address in wanted]

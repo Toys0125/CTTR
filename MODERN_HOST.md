@@ -1,7 +1,44 @@
 # Native host migration
 
-The user wants a modern PC port with playable menu/park performance, rather
-than spending further effort on low-level Xbox hardware emulation.
+The Windows x64 host combines project-specific bridges with the
+`xboxrecomp` runtime. The submodule pins the validated CTTR integration commit.
+Its unpublished toolkit changes are included as Git patches with exact commit
+recovery; see setup and development overrides in [README.md](README.md).
+Original-file hashes
+are in [GAME_FILES.md](GAME_FILES.md). Toolkit paths such as `src/kernel/`
+below refer to that separate dependency unless explicitly described as local.
+
+The graphics/audio migration measurements below describe earlier development
+builds. Later renderer work and uncapped measurements are recorded in
+[PERFORMANCE.md](PERFORMANCE.md). Historical 30 FPS results are not the current
+frame-rate limit, and test results below have not been rerun for this doc review.
+
+## Current project integration
+
+`src/pc_settings.c` persists Display, Audio, Controls, and Performance settings
+in `%LOCALAPPDATA%/CTTR/settings.ini`. `src/pc_menu_bridge.c` exposes those pages
+inside the original Preferences menu; `play.ps1 -Settings` opens the standalone
+editor. Explicit launcher flags override saved settings. Aspect changes require
+a new game launch.
+
+`src/frame_pacing.c` paces the guest producer with an optional 1-1000 FPS cap;
+zero, the default, means Unlimited. Generated-code instrumentation skips the
+console's park render wait while retaining its logical setting. Native DXGI
+VSync remains independent. Normal play uses continuous real time, with
+`RECOMP_DETERMINISTIC_CLOCK=1` available for diagnostic timing. The launcher
+enables a single-guest-CPU lock to serialize guest execution across host threads.
+
+`src/gpu_poll_wait.c` wakes the executor and uses `WaitOnAddress` for busy flush
+acknowledgement while retaining the guest completion test. Optional
+`CTTR_GPU_PUSH_BUFFER_FACTOR=2` or `4` enlarges the guest DMA ring and submission
+interval, with a retry at original sizes on allocation failure; this is not a
+default launcher setting.
+
+Four controller ports and split-screen HUD fitting are supported. The content
+bridges implement an optional file overlay, added menu entries, PSP training,
+and separate progress for extra courses; see [EXTRA_CONTENT.md](EXTRA_CONTENT.md).
+Imported assets and generated game code remain ignored local data. A complete
+playthrough of every area, race, and multiplayer mode remains unverified.
 
 ## Graphics implemented
 
@@ -61,13 +98,14 @@ with CPU-interpreted results, including the paired RCC/viewport epilogue.
 
 DXT1/3/5 block data uploads directly as BC1/2/3 rather than repeatedly decoding
 every texel on the CPU. A 512-entry texture cache has a 256 MiB allocation
-budget; sampler settings do not duplicate image storage. Source-byte hashing
-still detects in-place changes. Native BC palette interpolation has small
+budget shared by CPU source snapshots and GPU storage; sampler settings do not
+duplicate image storage. Exact source-byte comparisons validate cache reuse
+and detect in-place changes. Native BC palette interpolation has small
 hardware-dependent differences from the old integer decoder; the hardware
 tests check endpoints/alpha boundaries tightly and interpolated values with
 explicit tolerances. Blend/depth state objects are cached as well.
 
-The user supplied a new main-park save, backed up under
+An early main-park test save was backed up locally under
 `logs/save-backups/main-park-20261017/UDATA-56550041` before reloading.
 Its heavier views originally ran about 14-16 FPS. Native graphics reached
 around 20 FPS with zero steady-state readbacks and roughly 0.8 host CPU cores.
@@ -79,14 +117,13 @@ high-resolution host waitable-timer deadlines. Queued completion events still
 wake the same worker immediately. Late callbacks coalesce missed interrupts
 without shifting the phase or bursting interrupts into the guest.
 
-The main park now holds 30.0 FPS across repeated five-second samples, including
-movement and changing views, with zero readbacks/frame and roughly 0.7-1.0 host
+That earlier main-park build held 30.0 FPS across repeated five-second samples,
+including movement and changing views, with zero readbacks/frame and roughly 0.7-1.0 host
 CPU cores. Delivered vblank frequency measures 60.00 Hz. The timer regression
 checks ten minutes of phase at three host frequencies, fractional periods,
 early/repeated polling, delayed callbacks and disabled-clock sleep behavior.
-Menu rates exceed 60 FPS. This validates the current park scene for the user's
-next-save-point play test. Mystery Island's entrance, arrival cutscene and
-movement inside the area are also verified at 30 FPS with the DSP boot fix
+Menu rates exceeded 60 FPS in that run. Mystery Island's entrance, arrival
+cutscene and movement inside the area were also verified at 30 FPS with the DSP boot fix
 described below. Other areas still require gameplay validation.
 Do not compare profiler/capture runs with ordinary frame-rate measurements.
 
@@ -152,11 +189,21 @@ reducing preparation work in the tested changing views to 0.85–1.20 ms/frame.
 
 CTTR's verified XInputOpen/GetState/Close boundaries retain the original
 device discovery and handles while polling the host controller directly for
-state. The first enumerated guest port (2 in this build) maps to host port 0;
-mapping remains stable across reopen. Packet numbers change only when the
-18-byte gamepad state changes. Keyboard and diagnostic pad-file input use the
+state. The current bridge resolves guest-to-host mapping through
+`xbox_OhciHostPadForGuestPort`; it does not assume a fixed first guest port.
+Host slots 0-3 correspond to players 1-4 under the default topology. Each handle
+tracks its own state, with mapping retained across reopen. Packet numbers change
+only when the 18-byte gamepad state changes. Keyboard and diagnostic pad-file input use the
 same serialized host report path. `RECOMP_NATIVE_INPUT=0` restores the original
 USB-backed state reads for diagnosis; discovery and rumble still use USB.
+
+To investigate a controller-related crash, launch with
+`powershell -NoProfile -File ./play.ps1 -InputDiagnostics`. The report
+callback drops oversized transfers and retains the previous input state.
+On a fault it logs the transfer length and recent USB completions to
+`logs/input-report-fault.log` and `logs/boot.stderr.log`. Direct EXE
+launches can use `RECOMP_INPUT_DIAGNOSTICS=1` to collect that history
+and `RECOMP_INPUT_FAULT_LOG` to select the fault log path.
 
 This fixes a measured failure where the periodic USB queue stopped rearming
 and all controls, including Pause, froze while the race continued. The ABI
@@ -207,8 +254,9 @@ it is not a complete native per-voice replacement. Current audio is retained
 because the user confirmed good title-screen sound, and it is a small part
 of the park CPU profile (roughly 4% of one core in the earlier profile).
 
-Found local read-only symbol evidence for this exact title/build at:
-`G:/Games/CxbxReloaded/SymbolCache/Crash Tag Team Racing-56d2c41b625e7558.ini`.
+Local read-only symbol evidence for this title/build came from an external
+Cxbx-Reloaded symbol cache, `Crash Tag Team Racing-56d2c41b625e7558.ini`.
+That cache and the local disassembly report are not distributed here.
 Title ID 56550041 and XDK 5849 match; CDevice_KickOff=00254F90 corroborates
 the address map against the already verified original GPU function.
 
@@ -236,4 +284,4 @@ Use a guest-handle-to-host-voice bridge with XAudio2 source voices, native
 completion callbacks, exact PCM/Xbox ADPCM decoding and correct loop/seek/
 status semantics. Preserve effects/mixbin behavior explicitly. Do not silently
 replace the working audio path with the incomplete generic DirectSound layer.
-The existing `C:/Users/mgsta/cttr` project has no finished native audio renderer.
+No complete native per-voice audio renderer is implemented in this repository.

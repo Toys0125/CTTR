@@ -1,5 +1,14 @@
 # Bring-up log
 
+Historical observations from development builds, not a current setup guide.
+Statements such as "current", "pending", and "no overrides" apply to their
+individual entries. Later fixes supersede earlier failures and 30 FPS limits.
+See [README.md](README.md) for setup, [MODERN_HOST.md](MODERN_HOST.md) for
+current behavior, [PERFORMANCE.md](PERFORMANCE.md) for later measurements, and
+[GAME_FILES.md](GAME_FILES.md) for original-file hashes.
+Local logs, captures, analysis, reference projects, and save backups mentioned
+below are not distributed. Recorded test counts are historical, not new checks.
+
 ## 2026-10-17: native host graphics and main-park performance
 
 The updated main-park save is backed up in
@@ -26,7 +35,7 @@ the host-clock regression pass; the game build succeeds.
 
 ## 2026-10-16
 
-Input: `G:\Games\CxbxReloaded\Games\Crash Tag Team Racing (USA)\default.xbe`.
+Input: `<Xbox game directory>/default.xbe`.
 The analysis copy has SHA-256
 `5d3959120fbe079e12e0fdcb9afbaddcc9284af2a9102dd474bf6d6fa46c8578`.
 
@@ -105,10 +114,10 @@ and compare the resulting boot before introducing manual stubs. From the
 toolkit directory:
 
 ```powershell
-rtk proxy .venv\Scripts\python.exe -m tools.disasm ../crash-tag-team-racing/game_files/default.xbe --output ../crash-tag-team-racing/analysis/disasm --seed-functions ../crash-tag-team-racing/runtime-seeds.json -v
-rtk proxy .venv\Scripts\python.exe ../crash-tag-team-racing/pipeline.py --from-stage identify
-rtk proxy powershell -NoProfile -File ../crash-tag-team-racing/build.ps1
-rtk proxy powershell -NoProfile -File ../crash-tag-team-racing/run.ps1 -Seconds 30
+.venv\Scripts\python.exe -m tools.disasm ../crash-tag-team-racing/game_files/default.xbe --output ../crash-tag-team-racing/analysis/disasm --seed-functions ../crash-tag-team-racing/runtime-seeds.json -v
+.venv\Scripts\python.exe ../crash-tag-team-racing/pipeline.py --from-stage identify
+powershell -NoProfile -File ../crash-tag-team-racing/build.ps1
+powershell -NoProfile -File ../crash-tag-team-racing/run.ps1 -Seconds 30
 ```
 
 ## Continued bring-up
@@ -123,7 +132,7 @@ target, `0x002B4125`, was measured, lifted from its reachable original CFG to
 `supplement.py` keeps these measured entries separate from the primary
 generation so a new target does not require recompiling every C chunk.
 
-The reference `C:\Users\mgsta\cttr` pins the same XBE hash. It supplies verified
+The reference project (external, not included) pins the same XBE hash. It supplies verified
 startup/helper findings and an address-preserving analysis PE exporter, used
 read-only by `inspect_original.py`. Its working boot XBE stubs game main;
 it is not a complete playable implementation.

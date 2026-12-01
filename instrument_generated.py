@@ -143,7 +143,7 @@ for path in (project / "src/recomp/gen").glob("recomp_*.c"):
                         0x0003A8F0, 0x0003A920, 0x0003AB50,
                         0x0011C840, 0x0011C890, 0x0011C930, 0x0011C9B0,
                         0x0011CAD0, 0x0011CC00, 0x0011CCB0,
-                        0x00109750, 0x001097E0, 0x00034650):
+                        0x00109750, 0x001097E0, 0x00034650, 0x002B86CE):
             signature = f"void sub_{address:08X}(void)\n{{"
             text = text.replace(signature, f"void sub_{address:08X}_gen(void)\n{{")
     # Common park scripts request VSYNC_ABOVE_30. Remove that console-only

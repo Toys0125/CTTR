@@ -37,7 +37,7 @@ endif()
 set(XBOXRECOMP_DIR "${XBOXRECOMP_DEFAULT}" CACHE PATH
     "Path to the xboxrecomp toolkit root directory")
 if(NOT EXISTS "${XBOXRECOMP_DIR}/CMakeLists.txt")
-    message(FATAL_ERROR "Toolkit not found at ${XBOXRECOMP_DIR}. Run git submodule update --init --recursive or set XBOXRECOMP_DIR.")
+    message(FATAL_ERROR "Toolkit not found at ${XBOXRECOMP_DIR}. Run python tools/setup_toolkit.py or set XBOXRECOMP_DIR.")
 endif()
 
 # Add xboxrecomp as a subdirectory -- this builds all 6 runtime libraries
@@ -76,6 +76,7 @@ set(GAME_SOURCES
     src/content_park_bridge.c
     src/cpu_bridge.c
     src/input_bridge.c
+    src/input_report_guard.c
     src/tas_bridge.c
     src/audio_bridge.c
     src/gpu_poll_wait.c
@@ -124,6 +125,8 @@ target_link_libraries(cttr_sample PRIVATE dbghelp)
 add_executable(cttr_cpu_test EXCLUDE_FROM_ALL src/cpu_bridge.c src/cpu_bridge_test.c)
 add_executable(cttr_display_test EXCLUDE_FROM_ALL src/camera_bridge.c src/camera_bridge_test.c)
 add_executable(cttr_input_test EXCLUDE_FROM_ALL src/input_bridge.c src/input_bridge_test.c)
+add_executable(cttr_input_report_test EXCLUDE_FROM_ALL src/input_report_guard.c src/input_report_guard_test.c)
+target_include_directories(cttr_input_report_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${XBOXRECOMP_DIR}/include)
 add_executable(cttr_audio_sync_test EXCLUDE_FROM_ALL src/audio_bridge.c src/audio_bridge_test.c)
 target_include_directories(cttr_input_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${XBOXRECOMP_DIR}/include ${XBOXRECOMP_DIR}/src/usb)
 target_include_directories(cttr_display_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${XBOXRECOMP_DIR}/include)
