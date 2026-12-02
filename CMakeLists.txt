@@ -24,15 +24,21 @@ add_compile_definitions(
 # ── xboxrecomp toolkit ──────────────────────────────────────────
 #
 # Option A: xboxrecomp as a subdirectory (simplest)
-#   Initialize the pinned xboxrecomp/ submodule inside this project.
+#   Run tools/setup_toolkit.py to prepare the patched runtime.
 #
 # Option B: find_package (if you install xboxrecomp system-wide)
 #   find_package(xboxrecomp REQUIRED)
 #
 # Adjust this path to point to your xboxrecomp clone:
-set(XBOXRECOMP_DEFAULT "${CMAKE_CURRENT_SOURCE_DIR}/xboxrecomp")
+set(XBOXRECOMP_DEFAULT "${CMAKE_CURRENT_SOURCE_DIR}/.toolkit/xboxrecomp")
 if(DEFINED ENV{XBOXRECOMP_DIR} AND NOT "$ENV{XBOXRECOMP_DIR}" STREQUAL "")
     set(XBOXRECOMP_DEFAULT "$ENV{XBOXRECOMP_DIR}")
+endif()
+# Migrate the previous default cache path: the submodule now contains the
+# public baseline, while the validated runtime lives in the prepared checkout.
+if(XBOXRECOMP_DIR STREQUAL "${CMAKE_CURRENT_SOURCE_DIR}/xboxrecomp")
+    set(XBOXRECOMP_DIR "${XBOXRECOMP_DEFAULT}" CACHE PATH
+        "Path to the xboxrecomp toolkit root directory" FORCE)
 endif()
 set(XBOXRECOMP_DIR "${XBOXRECOMP_DEFAULT}" CACHE PATH
     "Path to the xboxrecomp toolkit root directory")

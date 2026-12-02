@@ -2,8 +2,9 @@
 
 Windows x64 static recompilation project for the USA Xbox release of Crash
 Tag Team Racing. It uses [xboxrecomp](https://github.com/sp00nznet/xboxrecomp)
-through the pinned `xboxrecomp/` Git submodule for analysis, code generation,
-and the Xbox runtime. This repository is not a game distribution.
+through the pinned `xboxrecomp/` Git submodule and checked-in integration patches
+for analysis, code generation, and the Xbox runtime. This repository is not a
+game distribution.
 
 Implemented features include native D3D11/DXGI rendering, widescreen and render
 scaling, PC settings, keyboard input, four local controller ports, frame-rate
@@ -58,26 +59,28 @@ Match the pinned Xbox executable before generating code.
 For an existing clone, run from this project directory:
 
 ```powershell
-python tools/setup_toolkit.py
 git submodule update --init --recursive
-python -m venv xboxrecomp/.venv
-./xboxrecomp/.venv/Scripts/python.exe -m pip install capstone==5.0.9 pytest
+python tools/setup_toolkit.py
+python -m venv .toolkit/xboxrecomp/.venv
+./.toolkit/xboxrecomp/.venv/Scripts/python.exe -m pip install capstone==5.0.9 pytest
 ```
 
-For a new clone, use `git clone <project-repository-url>`, then run the commands
-above. Run the setup helper before attempting a recursive submodule checkout.
-The submodule URL is https://github.com/sp00nznet/xboxrecomp.git. The local
-integration is based on upstream v0.18.0 (37b61d5) and retains the CTTR runtime
-and optimized CPU combiners. See [UPSTREAM_PORT.md](UPSTREAM_PORT.md) for the
-port, validation and build commands.
+For a new clone, `git clone --recurse-submodules <project-repository-url>` works
+normally. The submodule URL is https://github.com/sp00nznet/xboxrecomp.git and its
+pin is the public upstream v0.18.0 commit
+`37b61d589168adee3680fabd51805ee81427bf07`. Run the setup helper afterward to
+prepare the CTTR runtime and optimized CPU combiners. See
+[UPSTREAM_PORT.md](UPSTREAM_PORT.md) for the port, validation and build commands.
 
 The integration commit `c1033d458cda08749b3c96d5965e150c5da9ea0f` is not yet
 available from upstream. [Checked-in Git patches](patches/xboxrecomp/README.md)
 and original commit metadata let the setup helper recover that exact commit
-from public upstream history. It verifies every recovered tree and commit hash,
-then checks out the recorded pin. Existing tracked edits are preserved. This
-needs only Git and Python's standard library; no external bundle is required.
-The sibling development checkout remains separate from this pinned integration.
+from public upstream history in the ignored `.toolkit/xboxrecomp/` checkout.
+It verifies every recovered tree and commit hash and checks out that exact
+validated runtime, leaving the public baseline submodule clean. Existing
+tracked edits are preserved. This needs only Git and Python's standard library;
+no external bundle is required. Builds and Python helpers use the prepared
+checkout by default. The sibling development checkout remains separate.
 
 To use that development checkout, select it with an absolute path before
 running Python helpers and configure CMake to use the same checkout:
@@ -92,7 +95,8 @@ Python helpers and `test-toolkit.ps1` honor `XBOXRECOMP_DIR`; CMake uses it as
 the default for a new build directory. An existing CMake cache retains its
 toolkit path until explicitly changed with `-DXBOXRECOMP_DIR=...`. To switch
 back, remove the environment override and configure with
-`"-DXBOXRECOMP_DIR=$PWD/xboxrecomp"`. Each checkout needs its own Python venv.
+`"-DXBOXRECOMP_DIR=$PWD/.toolkit/xboxrecomp"`. The old default cache path is
+migrated automatically. Each checkout needs its own Python venv.
 
 ## Game setup and commands
 
@@ -106,14 +110,14 @@ back, remove the environment override and configure with
    Keep the analysis and runtime executables identical. The toolkit fixes
    described above are required to reproduce the working build.
 
-From the project directory in PowerShell (using the default submodule path):
+From the project directory in PowerShell (using the default prepared runtime):
 
 ```powershell
 # Analysis through C generation; logs go to logs/.
-./xboxrecomp/.venv/Scripts/python.exe ./pipeline.py
+./.toolkit/xboxrecomp/.venv/Scripts/python.exe ./pipeline.py
 
 # Resume generation after analysis.
-./xboxrecomp/.venv/Scripts/python.exe ./pipeline.py --from-stage recomp
+./.toolkit/xboxrecomp/.venv/Scripts/python.exe ./pipeline.py --from-stage recomp
 
 # Configure/build with symbols, MSVC x64, four jobs.
 powershell -NoProfile -File ./build.ps1

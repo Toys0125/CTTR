@@ -1,10 +1,11 @@
 # CTTR port to upstream xboxrecomp v0.18.0
 
-The game now builds against its pinned `xboxrecomp/` submodule on
-`cttr/upstream-integration`. The integration starts at upstream v0.18.0
+The game builds against the prepared `.toolkit/xboxrecomp/` integration checkout.
+The `xboxrecomp/` submodule pins the public upstream v0.18.0 baseline
+so standard recursive clones work. The integration starts at upstream v0.18.0
 (`37b61d589168adee3680fabd51805ee81427bf07`) and merges the saved CTTR runtime
 (`c7b39a8`). It retains the CPU combiner implementation from `ba736be`.
-The pinned toolkit integration commit is
+The validated toolkit integration commit, recovered from checked-in patches, is
 `c1033d458cda08749b3c96d5965e150c5da9ea0f`.
 
 The local native D3D11 renderer, direct GPU presentation, texture/geometry
@@ -32,7 +33,7 @@ the build; original assets and generated sources are not committed.
 
 ## Validation
 
-Windows x64 MSVC 19.51, `RelWithDebInfo`, using CMake's pinned submodule path.
+Windows x64 MSVC 19.51, `RelWithDebInfo`, using the validated integration runtime.
 Targeted CMake/CTest suites cover combiners, vertex shaders, native indices,
 texture addressing, host clock, GPU interrupts, APU interrupts/DSP boot/pause,
 hardware rasterization, software backend pixels, interrupt progress and safe
@@ -84,17 +85,18 @@ Raw recordings/logs stay local under `build/performance/combiner-live/`.
 
 The integration commits remain local pending upstream publication. The four
 Git patches and original commit metadata in `patches/xboxrecomp/` recover the
-exact pinned commit from public upstream history, including the original merge
+exact validated commit from public upstream history, including the original merge
 parents. The setup helper verifies each tree and commit hash using a temporary
-index before switching the toolkit checkout. It also works with an existing
-initialized submodule and preserves tracked edits.
+index before switching the prepared toolkit checkout. The public baseline
+submodule remains clean; the patched runtime lives in ignored
+`.toolkit/xboxrecomp/`. Existing tracked edits are preserved.
 
 ```powershell
-python tools/setup_toolkit.py
 git submodule update --init --recursive
-python -m venv xboxrecomp/.venv
-./xboxrecomp/.venv/Scripts/python.exe -m pip install capstone==5.0.9 pytest
-cmake -S . -B build -G 'Visual Studio 18 2026' -A x64 "-DXBOXRECOMP_DIR=$PWD/xboxrecomp"
+python tools/setup_toolkit.py
+python -m venv .toolkit/xboxrecomp/.venv
+./.toolkit/xboxrecomp/.venv/Scripts/python.exe -m pip install capstone==5.0.9 pytest
+cmake -S . -B build -G 'Visual Studio 18 2026' -A x64 "-DXBOXRECOMP_DIR=$PWD/.toolkit/xboxrecomp"
 cmake --build build --config RelWithDebInfo --parallel 4 --target crash_tag_team_racing
 powershell -File ./play.ps1 -StandardAspect -RenderScale 1 -WindowWidth 1280 -WindowHeight 960
 ```

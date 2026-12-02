@@ -1,9 +1,9 @@
 # Native host migration
 
 The Windows x64 host combines project-specific bridges with the
-`xboxrecomp` runtime. The submodule pins the validated CTTR integration commit.
-Its unpublished toolkit changes are included as Git patches with exact commit
-recovery; see setup and development overrides in [README.md](README.md).
+`xboxrecomp` runtime. The submodule pins the public upstream baseline; checked-in
+Git patches recover the validated CTTR integration in `.toolkit/xboxrecomp/`.
+See setup and development overrides in [README.md](README.md).
 Original-file hashes
 are in [GAME_FILES.md](GAME_FILES.md). Toolkit paths such as `src/kernel/`
 below refer to that separate dependency unless explicitly described as local.

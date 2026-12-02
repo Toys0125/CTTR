@@ -1,7 +1,8 @@
-"""Recover the pinned xboxrecomp commit from upstream history and local patches.
+"""Prepare the validated xboxrecomp runtime from upstream history and patches.
 
 Uses only Python's standard library and Git. Existing tracked edits are never
 overwritten. A temporary Git index keeps patch recovery out of the working tree.
+The public baseline submodule is left untouched; the patched runtime is separate.
 """
 import argparse
 import json
@@ -24,8 +25,15 @@ def git(toolkit, *args, data=None, env=None):
 def recover(toolkit):
     manifest = json.loads((PATCHES / "series.json").read_text(encoding="utf-8"))
     target = manifest["target"]
+    if toolkit.resolve() == (ROOT / "xboxrecomp").resolve():
+        raise ValueError("The xboxrecomp submodule is the public baseline; use .toolkit/xboxrecomp for the patched runtime")
+    # Read the index so a staged pin update can be verified before committing.
+    pin = git(ROOT, "ls-files", "--stage", "--", "xboxrecomp").decode().split()
+    if pin[:3] != ["160000", manifest["base"], "0"]:
+        raise ValueError("Submodule pin does not match the public patch-series baseline")
     fresh = not toolkit.exists() or not any(toolkit.iterdir())
     if fresh:
+        toolkit.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(
             ["git", "clone", "--no-checkout", manifest["upstream"], str(toolkit)],
             check=True,
@@ -35,10 +43,6 @@ def recover(toolkit):
         if top.resolve() != toolkit.resolve():
             raise ValueError(f"Not a toolkit Git checkout: {toolkit}")
 
-    # Reject a mismatched series before changing the checked-out revision.
-    pin = git(ROOT, "ls-tree", "HEAD", "xboxrecomp").decode().split()
-    if pin[:2] != ["160000", "commit"] or pin[2] != target:
-        raise ValueError("Patch series target does not match the committed submodule pin")
     if not fresh:
         head = git(toolkit, "rev-parse", "HEAD").decode().strip()
         if head != target and git(toolkit, "status", "--porcelain", "--untracked-files=no"):
@@ -74,15 +78,12 @@ def recover(toolkit):
     head = git(toolkit, "rev-parse", "HEAD").decode().strip()
     if fresh or head != target:
         git(toolkit, "checkout", "--detach", target)
-    if toolkit.resolve() == (ROOT / "xboxrecomp").resolve():
-        git(ROOT, "submodule", "init", "--", "xboxrecomp")
-        git(ROOT, "submodule", "absorbgitdirs", "--", "xboxrecomp")
     print(f"Toolkit ready at {target}: {toolkit}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--toolkit-dir", type=Path, default=ROOT / "xboxrecomp",
+    parser.add_argument("--toolkit-dir", type=Path, default=ROOT / ".toolkit" / "xboxrecomp",
                         help="alternate checkout for recovery verification")
     args = parser.parse_args()
     try:

@@ -3,7 +3,7 @@
 These are historical measurements on a particular machine and toolkit build,
 not fresh benchmarks or guaranteed frame rates. Raw evidence under `build/`
 is ignored and is not included in a checkout. The measurements used additional
-local toolkit modifications now retained in the CTTR integration pin; see
+local toolkit modifications now retained in the prepared CTTR integration; see
 [README.md](README.md) for setup using the checked-in Git patches. The current default cap is Unlimited; the 165 FPS
 cap below was selected for those runs.
 
