@@ -271,3 +271,9 @@ not an automatically registered CTest suite. Some require the toolkit headers
 or libraries. `test-toolkit.ps1` runs the toolkit's disassembler/recompiler tests
 and currently assumes the Visual Studio 2026 Community installation path;
 adjust it for another edition/location.
+
+## License
+
+Project code is licensed under the [MIT License](LICENSE).
+Third-party code and original game assets retain their respective licenses
+and copyrights.
